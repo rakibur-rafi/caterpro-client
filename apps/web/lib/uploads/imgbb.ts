@@ -18,6 +18,7 @@ export async function uploadImage(file: File): Promise<string> {
   if (validationError) throw new Error(validationError)
   const formData = new FormData()
   formData.append("image", file)
-  const { imageUrl } = await uploadToImgBB(formData)
-  return imageUrl
+  const result = await uploadToImgBB(formData)
+  if (!result.ok) throw new Error(result.error)
+  return result.imageUrl
 }

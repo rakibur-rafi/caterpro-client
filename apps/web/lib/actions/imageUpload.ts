@@ -1,11 +1,10 @@
 "use server"
 
 import "server-only"
-import { headers } from "next/headers"
-import { auth } from "@/lib/auth"
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"])
+type UploadResult = { ok: true; imageUrl: string } | { ok: false; error: string }
 
 async function hasValidImageSignature(image: File) {
   const bytes = new Uint8Array(await image.slice(0, 12).arrayBuffer())
@@ -15,18 +14,15 @@ async function hasValidImageSignature(image: File) {
   return false
 }
 
-export async function uploadToImgBB(formData: FormData): Promise<{ imageUrl: string }> {
-  const session = await auth.api.getSession({ headers: await headers() })
-  if (!session) throw new Error("Sign in before uploading a profile photo.")
-
+export async function uploadToImgBB(formData: FormData): Promise<UploadResult> {
   const image = formData.get("image")
-  if (!(image instanceof File)) throw new Error("Choose an image to upload.")
-  if (!ALLOWED_IMAGE_TYPES.has(image.type)) throw new Error("Choose a JPG, PNG, or WebP image.")
-  if (image.size > MAX_IMAGE_BYTES) throw new Error("Choose an image smaller than 5 MB.")
-  if (!(await hasValidImageSignature(image))) throw new Error("This file is not a valid JPG, PNG, or WebP image.")
+  if (!(image instanceof File)) return { ok: false, error: "Choose an image to upload." }
+  if (!ALLOWED_IMAGE_TYPES.has(image.type)) return { ok: false, error: "Choose a JPG, PNG, or WebP image." }
+  if (image.size > MAX_IMAGE_BYTES) return { ok: false, error: "Choose an image smaller than 5 MB." }
+  if (!(await hasValidImageSignature(image))) return { ok: false, error: "This file is not a valid JPG, PNG, or WebP image." }
 
   const apiKey = process.env.IMGBB_API_KEY
-  if (!apiKey) throw new Error("Image uploads are not configured. Try again later.")
+  if (!apiKey) return { ok: false, error: "Image uploads are not configured. Try again later." }
 
   const uploadData = new FormData()
   uploadData.append("image", image, image.name)
@@ -40,21 +36,21 @@ export async function uploadToImgBB(formData: FormData): Promise<{ imageUrl: str
       signal: AbortSignal.timeout(30_000),
     })
   } catch {
-    throw new Error("The image upload was interrupted. Check your connection and try again.")
+    return { ok: false, error: "The image upload was interrupted. Check your connection and try again." }
   }
 
-  if (!response.ok) throw new Error("The image could not be uploaded. Try again.")
+  if (!response.ok) return { ok: false, error: "The image could not be uploaded. Try again." }
 
   let result: { success?: boolean; data?: { url?: string } }
   try {
     result = await response.json() as { success?: boolean; data?: { url?: string } }
   } catch {
-    throw new Error("The image service returned an unexpected response. Try again.")
+    return { ok: false, error: "The image service returned an unexpected response. Try again." }
   }
 
   if (!result.success || !result.data?.url || !/^https:\/\//i.test(result.data.url)) {
-    throw new Error("The image could not be uploaded. Try again.")
+    return { ok: false, error: "The image could not be uploaded. Try again." }
   }
 
-  return { imageUrl: result.data.url }
+  return { ok: true, imageUrl: result.data.url }
 }

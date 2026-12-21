@@ -1,5 +1,7 @@
 ﻿import Link from "next/link"
 
+import { NavbarAccount } from "@/components/navbar-account"
+
 type NavigationLink = { href: string; label: string }
 
 function NavigationLinks({ links, mobile = false }: { links: NavigationLink[]; mobile?: boolean }) {
@@ -21,19 +23,14 @@ export function Navbar() {
         <span aria-hidden="true" className="size-7 rounded-full bg-[#2B8A61]" /><span className="text-[16px] font-bold tracking-[-0.02em]">CATERPRO</span>
       </Link>
       <nav aria-label="Main navigation" className="hidden lg:mx-8 lg:block"><NavigationLinks links={links} /></nav>
-      <div className="hidden shrink-0 items-center gap-4 lg:flex">
-        <Link className="rounded-sm px-1 py-2 text-[13px] text-white/90 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8CE0B4]" href="/login">Log in</Link>
-        <Link className="rounded-full bg-white px-5 py-2.5 text-[12px] font-semibold text-[#061B31] shadow-sm transition-colors hover:bg-[#DFF3E5] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#8CE0B4]" href="/register">Sign up</Link>
-      </div>
+      <div className="hidden shrink-0 items-center gap-4 lg:flex"><NavbarAccount /></div>
       <details className="group relative lg:hidden">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-white/20 px-3 text-sm font-medium outline-none transition-colors hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-[#8CE0B4] [&::-webkit-details-marker]:hidden sm:px-4">
           <span aria-hidden="true" className="flex w-4 flex-col gap-1"><span className="h-px w-full bg-current" /><span className="h-px w-full bg-current" /><span className="h-px w-full bg-current" /></span>Menu
         </summary>
         <div className="absolute right-0 top-[calc(100%+12px)] w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-white/10 bg-[#0B2B47] p-4 shadow-xl">
           <nav aria-label="Mobile navigation"><NavigationLinks links={links} mobile />
-            <div className="mt-3 flex justify-between gap-2 border-t border-white/10 pt-3">
-              <div className="flex gap-2"><Link className="rounded-lg px-3 py-2.5 text-sm text-white/85 hover:bg-white/10" href="/login">Log in</Link><Link className="rounded-lg bg-white px-3 py-2.5 text-sm font-semibold text-[#061B31] hover:bg-[#DFF3E5]" href="/register">Sign up</Link></div>
-            </div>
+            <div className="mt-3 border-t border-white/10 pt-3"><NavbarAccount compact /></div>
           </nav>
         </div>
       </details>

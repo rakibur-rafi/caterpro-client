@@ -2,12 +2,11 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useEffect, useRef, useState, type FormEvent, type ChangeEvent } from "react"
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
-import { saveProfileImage } from "@/lib/actions/uploads"
 import { uploadImage, validateProfileImage } from "@/lib/uploads"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
@@ -15,23 +14,38 @@ import { Label } from "@workspace/ui/components/label"
 
 type AuthFormProps = { mode: "login" | "register" }
 
-function safeNextPath(): string | null {
+function getSafeNextPath() {
   const next = new URLSearchParams(window.location.search).get("next")
   return next?.startsWith("/") && !next.startsWith("//") && !next.startsWith("/login") && !next.startsWith("/register")
     ? next
     : null
 }
 
-function dashboardPath(role?: string): string {
+function getDashboardPath(role?: string) {
   if (role === "manager") return "/dashboard/manager"
   if (role === "admin") return "/dashboard/admin"
   return "/dashboard/customer"
 }
 
-function friendlyAuthError(message?: string): string {
-  if (message?.toLowerCase().includes("already exists")) return "An account with this email already exists. Log in instead."
+function friendlyAuthError(message?: string) {
+  if (message?.toLowerCase().includes("already exists")) return "An account with this email already exists. Sign in instead."
   if (message?.toLowerCase().includes("invalid email or password")) return "That email and password combination was not recognized."
   return "We couldn’t complete that request. Check your details and try again."
+}
+
+function friendlyUploadError(error: unknown) {
+  const message = error instanceof Error ? error.message : ""
+  const safeMessages = [
+    "Choose an image to upload.",
+    "Choose a JPG, PNG, or WebP image.",
+    "Choose an image smaller than 5 MB.",
+    "This file is not a valid JPG, PNG, or WebP image.",
+    "Image uploads are not configured. Try again later.",
+    "The image upload was interrupted. Check your connection and try again.",
+    "The image could not be uploaded. Try again.",
+    "The image service returned an unexpected response. Try again.",
+  ]
+  return safeMessages.includes(message) ? message : "The photo could not be uploaded. Check your connection and try again."
 }
 
 export function AuthForm({ mode }: AuthFormProps) {
@@ -44,10 +58,9 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [hostedImageUrl, setHostedImageUrl] = useState<string | null>(null)
-  const [profileImageSaved, setProfileImageSaved] = useState(false)
   const [fieldError, setFieldError] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [accountCreated, setAccountCreated] = useState(false)
+  const [isUploadingImage, setIsUploadingImage] = useState(false)
 
   useEffect(() => {
     if (!imageFile) {
@@ -59,6 +72,24 @@ export function AuthForm({ mode }: AuthFormProps) {
     return () => URL.revokeObjectURL(objectUrl)
   }, [imageFile])
 
+  async function uploadSelectedImage(file: File) {
+    setIsUploadingImage(true)
+    setFieldError("")
+    const toastId = toast.loading("Uploading your profile photo…")
+    try {
+      const imageUrl = await uploadImage(file)
+      setHostedImageUrl(imageUrl)
+      toast.success("Profile photo uploaded.", { id: toastId })
+    } catch (error) {
+      const message = friendlyUploadError(error)
+      setHostedImageUrl(null)
+      setFieldError(message)
+      toast.error(message, { id: toastId })
+    } finally {
+      setIsUploadingImage(false)
+    }
+  }
+
   function selectImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
@@ -66,79 +97,50 @@ export function AuthForm({ mode }: AuthFormProps) {
     if (error) {
       setFieldError(error)
       setImageFile(null)
+      setHostedImageUrl(null)
       if (fileInputRef.current) fileInputRef.current.value = ""
       return
     }
     setFieldError("")
+    setHostedImageUrl(null)
     setImageFile(file)
+    void uploadSelectedImage(file)
   }
 
-  async function finishProfilePhoto(): Promise<string> {
-    const hostedUrl = hostedImageUrl ?? (imageFile ? await uploadImage(imageFile) : null)
-    if (!hostedUrl) throw new Error("Choose a profile photo first.")
-    setHostedImageUrl(hostedUrl)
-    await saveProfileImage(hostedUrl)
-    setProfileImageSaved(true)
-    return hostedUrl
+  function removeImage() {
+    setImageFile(null)
+    setHostedImageUrl(null)
+    if (fileInputRef.current) fileInputRef.current.value = ""
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (isSubmitting) return
-    setFieldError("")
-    setIsSubmitting(true)
-
-    if (accountCreated) {
-      if (profileImageSaved) {
-        router.push("/dashboard/customer")
-        return
-      }
-      const toastId = toast.loading("Uploading your profile photo…")
-      try {
-        await finishProfilePhoto()
-        toast.success("Profile photo saved.", { id: toastId })
-      } catch (error) {
-        const message = error instanceof Error ? error.message : "The photo could not be saved. Try again."
-        setFieldError(message)
-        toast.error(message, { id: toastId })
-      } finally {
-        setIsSubmitting(false)
-      }
+    if (isSubmitting || isUploadingImage) return
+    if (isRegister && imageFile && !hostedImageUrl) {
+      setFieldError("Upload the selected profile photo or remove it before creating your account.")
       return
     }
+    setFieldError("")
+    setIsSubmitting(true)
+    const toastId = toast.loading(isRegister ? "Preparing your account…" : "Signing you in…")
 
-    const toastId = toast.loading(isRegister ? "Creating your account…" : "Signing you in…")
     try {
+      if (isRegister) toast.loading("Creating your account…", { id: toastId })
       const result = isRegister
-        ? await authClient.signUp.email({ name: name.trim(), email: email.trim(), password })
+        ? await authClient.signUp.email({ name: name.trim(), email: email.trim(), password, ...(hostedImageUrl ? { image: hostedImageUrl } : {}) })
         : await authClient.signIn.email({ email: email.trim(), password, rememberMe: true })
 
       if (result.error) {
         const message = friendlyAuthError(result.error.message)
         setFieldError(message)
         toast.error(message, { id: toastId })
-        setIsSubmitting(false)
-        return
-      }
-
-      if (isRegister && imageFile) {
-        setAccountCreated(true)
-        try {
-          await finishProfilePhoto()
-          toast.success("Your account and profile photo are ready.", { id: toastId })
-        } catch (error) {
-          const message = error instanceof Error ? error.message : "Your account was created, but the photo could not be saved. You can retry or continue without it."
-          setFieldError(message)
-          toast.error(message, { id: toastId })
-        }
-        setIsSubmitting(false)
         return
       }
 
       toast.success(isRegister ? "Your account is ready." : "You’re signed in.", { id: toastId })
       const role = !isRegister && result.data?.user ? result.data.user.role : undefined
-      router.push(isRegister ? "/dashboard/customer" : safeNextPath() ?? dashboardPath(role))
-    } catch {
+      router.push(isRegister ? "/dashboard/customer" : getSafeNextPath() ?? getDashboardPath(role))
+    } catch (error) {
       const message = friendlyAuthError()
       setFieldError(message)
       toast.error(message, { id: toastId })
@@ -153,7 +155,7 @@ export function AuthForm({ mode }: AuthFormProps) {
     const toastId = toast.loading("Connecting to Google…")
     try {
       const callbackURL = new URL("/auth/continue", window.location.origin)
-      const next = isRegister ? null : safeNextPath()
+      const next = isRegister ? null : getSafeNextPath()
       if (next) callbackURL.searchParams.set("next", next)
       const result = await authClient.signIn.social({ provider: "google", callbackURL: callbackURL.toString() })
       if (result.error) {
@@ -170,18 +172,10 @@ export function AuthForm({ mode }: AuthFormProps) {
     }
   }
 
-  function continueToDashboard() {
-    router.push("/dashboard/customer")
-  }
-
   return <section className="mx-auto grid w-full max-w-[1050px] overflow-hidden rounded-2xl border border-[#D9E0D8] bg-white shadow-[0_18px_54px_rgba(6,27,49,0.12)] lg:grid-cols-[0.9fr_1.1fr]">
     <aside className="relative flex min-h-[180px] items-end overflow-hidden bg-[#061B31] p-6 text-white sm:min-h-[230px] sm:p-8 lg:min-h-[650px] lg:p-10">
       <div aria-hidden="true" className="absolute inset-0 bg-cover bg-center opacity-60" style={{ backgroundImage: "linear-gradient(0deg, rgba(6,27,49,.96), rgba(6,27,49,.08) 78%), url('https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=1200&q=85')" }} />
-      <div className="relative max-w-sm">
-        <span className="mb-4 block h-1 w-10 rounded-full bg-[#7BC69C]" />
-        <h2 className="text-2xl font-semibold leading-tight tracking-[-0.025em] sm:text-3xl">Bring people together around good food.</h2>
-        <p className="mt-3 max-w-[34ch] text-sm leading-6 text-[#DCE6EC]">Find thoughtful catering for the moments you want to remember.</p>
-      </div>
+      <div className="relative max-w-sm"><span className="mb-4 block h-1 w-10 rounded-full bg-[#7BC69C]" /><h2 className="text-2xl font-semibold leading-tight tracking-[-0.025em] sm:text-3xl">Bring people together around good food.</h2><p className="mt-3 max-w-[34ch] text-sm leading-6 text-[#DCE6EC]">Find thoughtful catering for the moments you want to remember.</p></div>
     </aside>
 
     <div className="px-5 py-8 sm:px-10 sm:py-10 lg:px-12 lg:py-12">
@@ -200,24 +194,22 @@ export function AuthForm({ mode }: AuthFormProps) {
         <form className="space-y-4" onSubmit={submit}>
           {isRegister && <div className="space-y-1.5"><Label htmlFor="name">Full name</Label><Input autoComplete="name" id="name" maxLength={100} onChange={(event) => setName(event.target.value)} required value={name} /></div>}
           <div className="space-y-1.5"><Label htmlFor="email">Email address</Label><Input autoComplete="email" id="email" onChange={(event) => setEmail(event.target.value)} required type="email" value={email} /></div>
-          <div className="space-y-1.5"><div className="flex items-center justify-between"><Label htmlFor="password">Password</Label>{!isRegister && <span className="text-xs text-[#6B7A89]">Use your account password</span>}</div><Input autoComplete={isRegister ? "new-password" : "current-password"} id="password" minLength={6} onChange={(event) => setPassword(event.target.value)} required type="password" value={password} /></div>
+          <div className="space-y-1.5"><Label htmlFor="password">Password</Label><Input autoComplete={isRegister ? "new-password" : "current-password"} id="password" minLength={6} onChange={(event) => setPassword(event.target.value)} required type="password" value={password} /></div>
 
           {isRegister && <div className="space-y-1.5">
             <Label htmlFor="profile-image">Profile photo <span className="font-normal text-[#6B7A89]">(optional)</span></Label>
             <div className="flex min-h-[76px] items-center gap-3 rounded-xl border border-dashed border-[#B9C8BD] bg-[#F8F9F5] p-3">
               {hostedImageUrl || previewUrl ? <Image alt={hostedImageUrl ? "Uploaded profile photo preview" : "Selected profile photo preview"} className="size-12 rounded-full object-cover" height={48} src={hostedImageUrl ?? previewUrl!} unoptimized width={48} /> : <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#DFF3E5] text-sm font-semibold text-[#247A54]">CP</span>}
-              <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-[#10233A]">{hostedImageUrl ? "Profile photo uploaded" : imageFile?.name ?? "Add a profile photo"}</p><p className="mt-0.5 text-xs text-[#6B7A89]">{hostedImageUrl ? "Hosted and saved to your profile" : "JPG, PNG, or WebP, up to 5 MB"}</p></div>
+              <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-[#10233A]">{hostedImageUrl ? "Photo uploaded and ready" : isUploadingImage ? "Uploading photo…" : imageFile?.name ?? "Add a profile photo"}</p><p className="mt-0.5 text-xs text-[#6B7A89]">JPG, PNG, or WebP, up to 5 MB</p></div>
               <input accept="image/jpeg,image/png,image/webp" className="sr-only" id="profile-image" onChange={selectImage} ref={fileInputRef} type="file" />
-              <Button className="min-h-9 rounded-md px-3 text-xs" disabled={isSubmitting || Boolean(hostedImageUrl)} onClick={() => fileInputRef.current?.click()} type="button" variant="outline">{imageFile ? "Replace" : "Choose"}</Button>
+              {imageFile && !hostedImageUrl && !isUploadingImage && <Button className="min-h-9 rounded-md px-3 text-xs" disabled={isSubmitting} onClick={() => void uploadSelectedImage(imageFile)} type="button" variant="outline">Retry</Button>}
+              <Button className="min-h-9 rounded-md px-3 text-xs" disabled={isSubmitting || isUploadingImage} onClick={() => fileInputRef.current?.click()} type="button" variant="outline">{imageFile ? "Replace" : "Choose image"}</Button>
+              {imageFile && <Button aria-label="Remove selected image" className="min-h-9 px-2 text-xs text-[#6B7A89]" disabled={isSubmitting || isUploadingImage} onClick={removeImage} type="button" variant="ghost">Remove</Button>}
             </div>
           </div>}
 
           {fieldError && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm leading-5 text-red-800" role="alert">{fieldError}</p>}
-
-          <Button className="h-11 w-full rounded-lg bg-[#2B8A61] text-sm font-semibold text-white hover:bg-[#247A54]" disabled={isSubmitting} type="submit">
-            {isSubmitting ? (accountCreated ? "Saving photo…" : isRegister ? "Creating account…" : "Signing in…") : accountCreated && profileImageSaved ? "Continue to CaterPro" : accountCreated && hostedImageUrl ? "Save photo & continue" : accountCreated ? "Retry photo upload" : isRegister ? "Create account" : "Sign in"}
-          </Button>
-          {accountCreated && !profileImageSaved && <Button className="h-10 w-full rounded-lg text-sm text-[#6B7A89]" disabled={isSubmitting} onClick={continueToDashboard} type="button" variant="ghost">Continue without photo</Button>}
+          <Button className="h-11 w-full rounded-lg bg-[#2B8A61] text-sm font-semibold text-white hover:bg-[#247A54]" disabled={isSubmitting || isUploadingImage || (isRegister && Boolean(imageFile) && !hostedImageUrl)} type="submit">{isUploadingImage ? "Uploading photo…" : isSubmitting ? isRegister ? "Creating account…" : "Signing in…" : isRegister ? "Create account" : "Sign in"}</Button>
         </form>
 
         <p className="mt-5 text-center text-sm text-[#6B7A89]">{isRegister ? "Already have an account?" : "New to CaterPro?"} <Link className="font-semibold text-[#247A54] hover:text-[#10233A]" href={isRegister ? "/login" : "/register"}>{isRegister ? "Sign in" : "Create an account"}</Link></p>
