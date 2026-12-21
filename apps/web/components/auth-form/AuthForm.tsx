@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
 import { authClient } from "@/lib/auth-client"
-import { uploadImage, validateProfileImage } from "@/lib/uploads"
+import { uploadImage, validateImageFile } from "@/lib/uploads"
 import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
@@ -93,7 +93,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   function selectImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
-    const error = validateProfileImage(file)
+    const error = validateImageFile(file)
     if (error) {
       setFieldError(error)
       setImageFile(null)

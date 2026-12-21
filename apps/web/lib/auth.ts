@@ -28,7 +28,12 @@ export const auth = betterAuth({
               type: "string",
               input: false,
               defaultValue: "customer",
-          } 
+          },
+          status: {
+              type: "string",
+              input: false,
+              defaultValue: "active",
+          },
       }
   },
     plugins: [

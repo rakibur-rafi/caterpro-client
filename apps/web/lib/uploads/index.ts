@@ -1,1 +1,1 @@
-export { uploadImage, validateProfileImage } from "./imgbb"
+export { uploadImage, validateImageFile } from "./imgbb"
