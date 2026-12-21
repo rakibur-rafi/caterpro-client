@@ -9,8 +9,8 @@ import { Button } from "@workspace/ui/components/button"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@workspace/ui/components/select"
-import { getCategories, getManagerPackage, type MenuItem } from "@/lib/api/packages"
-import { createPackage, updatePackage } from "@/lib/actions/packages"
+import { getAdminPackage, getCategories, getManagerPackage, type MenuItem } from "@/lib/api/packages"
+import { createPackage, updateAdminPackage, updatePackage } from "@/lib/actions/packages"
 import { uploadImage } from "@/lib/uploads"
 
 const foodCategories = ["Main Course", "Appetizer", "Dessert", "Beverage", "Side Dish", "Other"]
@@ -24,7 +24,8 @@ function SectionHeading({ number, title, description }: { number: string; title:
   return <div className="flex gap-3.5"><span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#DFF3E5] text-xs font-bold text-[#247A54]">{number}</span><div><h2 className="text-lg font-semibold tracking-[-0.02em] text-[#10233A]">{title}</h2><p className="mt-1 text-sm leading-5 text-[#6B7A89]">{description}</p></div></div>
 }
 
-export function PackageForm({ packageId }: { packageId?: string }) {
+export function PackageForm({ packageId, role = "manager" }: { packageId?: string; role?: "manager" | "admin" }) {
+  const packageListHref = role === "admin" ? "/dashboard/admin/packages" : "/dashboard/manager/packages"
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(Boolean(packageId))
   const [loadError, setLoadError] = useState(false)
@@ -43,9 +44,9 @@ export function PackageForm({ packageId }: { packageId?: string }) {
         const rows = await getCategories()
         if (current) setCategories(rows)
         if (packageId) {
-          const item = await getManagerPackage(packageId)
+          const item = role === "admin" ? await getAdminPackage(packageId) : await getManagerPackage(packageId)
           if (current) {
-            setForm({ name: item.name, description: item.description, categoryId: item.categoryId, imageUrl: item.images[0] ?? "", price: String(item.pricePerPersonMinor / 100), minimumGuests: String(item.minimumGuests), additionalInfo: item.additionalInfo ?? "" })
+            setForm({ name: item.name, description: item.description, categoryId: item.categoryId, imageUrl: item.images[0] ?? "", price: String(item.pricePerPerson), minimumGuests: String(item.minimumGuests), additionalInfo: item.additionalInfo ?? "" })
             setMenu(item.menuItems.map(row => ({ ...row, key: row.id ?? crypto.randomUUID(), expanded: false })))
           }
         }
@@ -55,7 +56,7 @@ export function PackageForm({ packageId }: { packageId?: string }) {
     }
     void load()
     return () => { current = false }
-  }, [packageId])
+  }, [packageId, role])
 
   async function chooseImage(file?: File) {
     if (!file) return
@@ -92,10 +93,10 @@ export function PackageForm({ packageId }: { packageId?: string }) {
     setSaving(true)
     const toastId = toast.loading(packageId ? "Saving package…" : "Creating package…")
     try {
-      const input = { name: form.name.trim(), description: form.description.trim(), categoryId: form.categoryId, imageUrl: form.imageUrl || undefined, pricePerPerson: Number(form.price), minimumGuests: Number(form.minimumGuests), additionalInfo: form.additionalInfo.trim() || undefined, menuItems: menu.map(({ key: _key, expanded: _expanded, ...item }) => item) }
-      const row = packageId ? await updatePackage(packageId, input) : await createPackage(input)
+      const input = { name: form.name.trim(), description: form.description.trim(), categoryId: form.categoryId, imageUrl: form.imageUrl, pricePerPerson: Number(form.price), minimumGuests: Number(form.minimumGuests), additionalInfo: form.additionalInfo.trim() || undefined, menuItems: menu.map(({ key: _key, expanded: _expanded, ...item }) => item) }
+      const row = packageId ? role === "admin" ? await updateAdminPackage(packageId, input) : await updatePackage(packageId, input) : await createPackage(input)
       toast.success(packageId ? "Package changes saved." : "Package saved as unpublished.", { id: toastId })
-      window.location.assign(`/dashboard/manager/packages/${row.id}`)
+      window.location.assign(role === "admin" ? "/dashboard/admin/packages" : `/dashboard/manager/packages/${row.id}`)
     } catch (error) { toast.error(error instanceof Error ? error.message : "The package could not be saved.", { id: toastId }); setSaving(false) }
   }
 
@@ -105,9 +106,9 @@ export function PackageForm({ packageId }: { packageId?: string }) {
   const displayedPrice = Number(form.price) > 0 ? new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT", maximumFractionDigits: 2 }).format(Number(form.price)) : "৳—"
 
   return <div className="mx-auto max-w-6xl pb-20 sm:pb-6">
-    <div className="mb-6"><Link className="inline-flex min-h-9 items-center gap-2 rounded-md text-sm font-medium text-[#247A54] hover:text-[#185C3F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B8A61]" href="/dashboard/manager/packages"><span aria-hidden="true">←</span> All packages</Link></div>
+    <div className="mb-6"><Link className="inline-flex min-h-9 items-center gap-2 rounded-md text-sm font-medium text-[#247A54] hover:text-[#185C3F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B8A61]" href={packageListHref}><span aria-hidden="true">←</span> All packages</Link></div>
     <header className="mb-7 flex flex-col gap-4 border-b border-[#D9E0D8] pb-6 sm:flex-row sm:items-end sm:justify-between">
-      <div><p className="text-sm font-medium text-[#247A54]">Manager workspace / packages</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.035em] text-[#10233A] sm:text-[2.1rem]">{packageId ? "Edit your package" : "Create a catering package"}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#6B7A89]">Set your per-person price, explain what guests can expect, and build the included menu.</p></div>
+      <div><p className="text-sm font-medium text-[#247A54]">{role === "admin" ? "Administrator workspace / packages" : "Manager workspace / packages"}</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.035em] text-[#10233A] sm:text-[2.1rem]">{packageId ? role === "admin" ? "Edit package" : "Edit your package" : "Create a catering package"}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#6B7A89]">Set the per-person price, explain what guests can expect, and build the included menu.</p></div>
       <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#D9E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#526174]"><span aria-hidden="true" className="size-2 rounded-full bg-[#9AA7A0]" /> Unpublished until admin approval</span>
     </header>
 
@@ -148,9 +149,9 @@ export function PackageForm({ packageId }: { packageId?: string }) {
         </section>
         <section className="rounded-xl border border-[#D9E0D8] bg-[#EEF4EE] p-4"><h2 className="text-sm font-semibold text-[#10233A]">Before you save</h2><ul className="mt-3 space-y-2.5 text-xs text-[#526174]"><ChecklistItem done={Boolean(form.name.trim())} text="Name your package" /><ChecklistItem done={Boolean(form.description.trim())} text="Describe the offer" /><ChecklistItem done={Boolean(form.categoryId)} text="Choose a category" /><ChecklistItem done={Number(form.price) > 0 && Number(form.minimumGuests) > 0} text="Set price and guest minimum" /></ul></section>
         {fieldError && <p className="rounded-lg border border-[#E2B5A9] bg-[#FFF8F6] p-3 text-sm leading-5 text-[#7D3021]" role="alert">{fieldError}</p>}
-        <div className="hidden flex-col gap-2 rounded-xl border border-[#D9E0D8] bg-white p-3 lg:flex"><Button className="min-h-11 rounded-lg bg-[#2B8A61] text-white hover:bg-[#247A54]" disabled={saving || imageBusy || menuImageBusy.length > 0 || categories.length === 0 || loadError} type="submit">{saving ? "Saving package…" : packageId ? "Save changes" : "Save as unpublished"}</Button><Link className="inline-flex min-h-10 items-center justify-center rounded-lg px-3 text-sm font-medium text-[#526174] hover:bg-[#F0F3EE]" href="/dashboard/manager/packages">Cancel</Link><p className="px-1 text-center text-[11px] leading-4 text-[#6B7A89]">An admin can publish it after review.</p></div>
+        <div className="hidden flex-col gap-2 rounded-xl border border-[#D9E0D8] bg-white p-3 lg:flex"><Button className="min-h-11 rounded-lg bg-[#2B8A61] text-white hover:bg-[#247A54]" disabled={saving || imageBusy || menuImageBusy.length > 0 || categories.length === 0 || loadError} type="submit">{saving ? "Saving package…" : packageId ? "Save changes" : "Save as unpublished"}</Button><Link className="inline-flex min-h-10 items-center justify-center rounded-lg px-3 text-sm font-medium text-[#526174] hover:bg-[#F0F3EE]" href={packageListHref}>Cancel</Link><p className="px-1 text-center text-[11px] leading-4 text-[#6B7A89]">{role === "admin" ? "Status can be changed from the package list." : "An admin can publish it after review."}</p></div>
       </aside>
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#D9E0D8] bg-white/95 p-3 backdrop-blur lg:hidden"><div className="mx-auto flex max-w-6xl gap-3"><Link className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-[#D9E0D8] text-sm font-medium text-[#10233A]" href="/dashboard/manager/packages">Cancel</Link><Button className="min-h-11 flex-[1.5] rounded-lg bg-[#2B8A61] text-white hover:bg-[#247A54]" disabled={saving || imageBusy || menuImageBusy.length > 0 || categories.length === 0 || loadError} form="package-editor" type="submit">{saving ? "Saving…" : packageId ? "Save changes" : "Save as unpublished"}</Button></div></div>
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#D9E0D8] bg-white/95 p-3 backdrop-blur lg:hidden"><div className="mx-auto flex max-w-6xl gap-3"><Link className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-[#D9E0D8] text-sm font-medium text-[#10233A]" href={packageListHref}>Cancel</Link><Button className="min-h-11 flex-[1.5] rounded-lg bg-[#2B8A61] text-white hover:bg-[#247A54]" disabled={saving || imageBusy || menuImageBusy.length > 0 || categories.length === 0 || loadError} form="package-editor" type="submit">{saving ? "Saving…" : packageId ? "Save changes" : "Save as unpublished"}</Button></div></div>
     </form>
   </div>
 }
