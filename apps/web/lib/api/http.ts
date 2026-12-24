@@ -40,3 +40,17 @@ export async function apiRequestWithMeta<T>(path: string, options: RequestOption
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return (await apiRequestWithMeta<T>(path, options)).data
 }
+
+export async function apiRequestPublicWithMeta<T>(path: string): Promise<{ data: T; meta?: ApiMeta }> {
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}${path}`, { method: "GET", cache: "no-store" })
+  } catch {
+    throw new ApiError("CaterPro could not reach the server. Check your connection and try again.", 0, "NETWORK_ERROR")
+  }
+  const result = await response.json().catch(() => null) as { data?: T; meta?: ApiMeta; error?: { code?: string; message?: string } } | null
+  if (!response.ok || !result || !("data" in result)) {
+    throw new ApiError(result?.error?.message ?? "Packages could not be loaded. Try again.", response.status, result?.error?.code ?? "REQUEST_FAILED")
+  }
+  return { data: result.data as T, ...(result.meta ? { meta: result.meta } : {}) }
+}

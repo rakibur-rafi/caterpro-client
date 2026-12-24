@@ -1,5 +1,11 @@
-﻿import Link from "next/link"
+"use client"
+
+import Link from "next/link"
+
+
 import { Button } from "@workspace/ui/components/button"
+import { useEffect, useState } from "react"
+import { getCategories } from "@/lib/api/packages"
 import {
   Select,
   SelectContent,
@@ -8,12 +14,8 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select"
 export function Hero() {
-  const demoCategories = [
-    { id: "64f000000000000000000001", label: "Wedding Catering" },
-    { id: "64f000000000000000000002", label: "Corporate Catering" },
-    { id: "64f000000000000000000003", label: "Birthday Parties" },
-    { id: "64f000000000000000000004", label: "Outdoor Events" },
-  ]
+  const [categories, setCategories] = useState<Array<{ id: string; name: string }>>([])
+  useEffect(() => { getCategories().then(setCategories).catch(() => setCategories([])) }, [])
 
   return (
     <section
@@ -51,15 +53,15 @@ export function Hero() {
               <span className="mb-1.5 block text-[10px] font-bold tracking-[0.06em] text-[#2B8A61]">
                 {"CATEGORY"}
               </span>
-              <Select name="categoryId">
+              <Select name="category">
                 <SelectTrigger aria-label={"CATEGORY"}>
                   <SelectValue placeholder={"All categories"} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">{"All categories"}</SelectItem>
-                  {demoCategories.map((category) => (
-                    <SelectItem key={category.id} value={category.id}>
-                      {category.label}
+                  {categories.map((category) => (
+                    <SelectItem key={category.id} value={category.name}>
+                      {category.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

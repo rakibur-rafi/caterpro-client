@@ -17,7 +17,7 @@ export function Navbar() {
     { href: "/about", label: "About Us" },
   ]
 
-  return <header className="top-0 sticky z-20 bg-[#061B31]/80 backdrop-blur-lg text-white">
+  return <header className="top-0 sticky z-20 bg-[#061B31]  text-white">
     <div className="mx-auto flex h-[76px] max-w-[1140px] items-center justify-between px-5 sm:px-8 xl:px-0">
       <Link aria-label="CaterPro home" className="flex shrink-0 items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#8CE0B4]" href="/">
         <span aria-hidden="true" className="size-7 rounded-full bg-[#2B8A61]" /><span className="text-[16px] font-bold tracking-[-0.02em]">CATERPRO</span>
