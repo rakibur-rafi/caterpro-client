@@ -1,0 +1,21 @@
+"use client"
+
+import Link from "next/link"
+import { useEffect, useState } from "react"
+import { ApiError } from "@/lib/api/http"
+import { getCustomerBookings, type Booking } from "@/lib/api/bookings"
+
+const money = (amountMinor: number) => `৳${new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 }).format(amountMinor / 100)}`
+const dateLabel = (value: string, timeZone: string) => new Intl.DateTimeFormat("en-BD", { dateStyle: "medium", timeZone }).format(new Date(value))
+const tone: Record<string, string> = { Pending: "bg-[#FFF4D6] text-[#805B00]", Confirmed: "bg-[#E8F2FF] text-[#1F5C9B]", Preparation: "bg-[#E8F2FF] text-[#1F5C9B]", "In Progress": "bg-[#E8F2FF] text-[#1F5C9B]", Completed: "bg-[#DFF3E5] text-[#247A54]", Rejected: "bg-[#FCE9E7] text-[#9E3027]", Cancelled: "bg-[#EEF0EE] text-[#526174]" }
+
+export function CustomerBookings() {
+  const [rows, setRows] = useState<Booking[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+  const [retry, setRetry] = useState(0)
+  useEffect(() => { let active = true; setLoading(true); getCustomerBookings().then((result) => { if (active) setRows(result.data) }).catch((reason: unknown) => { if (active) setError(reason instanceof ApiError ? reason.message : "Bookings could not be loaded.") }).finally(() => { if (active) setLoading(false) }); return () => { active = false } }, [retry])
+  return <div className="space-y-6"><header className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm font-medium text-[#247A54]">Your events</p><h2 className="mt-1 text-2xl font-semibold tracking-[-.03em] text-[#10233A]">My bookings</h2><p className="mt-2 text-sm text-[#6B7A89]">Track requests, event progress, and payment status.</p></div><Link className="inline-flex min-h-11 items-center rounded-full bg-[#2B8A61] px-5 text-sm font-semibold text-white" href="/dashboard/customer/packages">Explore packages</Link></header>
+    {error ? <div className="rounded-xl border border-[#E8B8B3] bg-white p-5" role="alert"><p className="text-sm text-[#8D2B22]">{error}</p><button className="mt-3 text-sm font-semibold text-[#247A54] underline" onClick={() => { setError(""); setRetry((value) => value + 1) }} type="button">Try again</button></div> : loading ? <div className="grid gap-3">{[1, 2, 3].map((item) => <div className="h-32 animate-pulse rounded-xl border border-[#D9E0D8] bg-white" key={item} />)}</div> : rows.length ? <div className="space-y-3">{rows.map((booking) => <article className="rounded-xl border border-[#D9E0D8] bg-white p-4 sm:p-5" key={booking.id}><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-base font-semibold text-[#10233A]">{booking.package.name}</h3><p className="mt-1 text-sm text-[#6B7A89]">{dateLabel(booking.event.date, booking.event.timeZone)} · {booking.event.guestCount} guests</p></div><span className={`rounded-full px-3 py-1 text-xs font-semibold ${tone[booking.status] ?? "bg-[#EEF0EE] text-[#526174]"}`}>{booking.status}</span></div><div className="mt-4 grid gap-3 border-t border-[#E8ECE7] pt-4 sm:grid-cols-3"><div><p className="text-xs text-[#6B7A89]">Total amount</p><p className="mt-1 text-sm font-semibold text-[#10233A]">{money(booking.totalAmountMinor)}</p></div><div><p className="text-xs text-[#6B7A89]">Payment status</p><p className="mt-1 text-sm font-semibold text-[#10233A]">{booking.paymentStatus === "Pending" && booking.status === "Completed" ? "Awaiting payment" : booking.paymentStatus}</p></div><div className="sm:text-right"><Link className="inline-flex min-h-10 items-center text-sm font-semibold text-[#247A54] hover:underline" href={`/dashboard/customer/bookings/${booking.id}`}>View booking details</Link></div></div></article>)}</div> : <div className="rounded-xl border border-dashed border-[#BFCBBF] bg-white p-10 text-center"><h3 className="font-semibold text-[#10233A]">No bookings yet</h3><p className="mt-2 text-sm text-[#6B7A89]">Your package requests will show up here.</p><Link className="mt-4 inline-flex min-h-10 items-center rounded-full bg-[#2B8A61] px-4 text-sm font-semibold text-white" href="/dashboard/customer/packages">Explore packages</Link></div>}
+  </div>
+}

@@ -18,6 +18,7 @@ function navigationFor(role: DashboardRole): NavItem[] {
   const base = `/dashboard/${role}`
   if (role === "customer") return [
     { label: "Overview", href: base, icon: "overview" },
+    { label: "Explore packages", href: `${base}/packages`, icon: "packages" },
     { label: "My bookings", href: `${base}/bookings`, icon: "bookings" },
     { label: "Payments", href: `${base}/payments`, icon: "payments" },
     { label: "Profile", href: `${base}/profile`, icon: "profile" },
