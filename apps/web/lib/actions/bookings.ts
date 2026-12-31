@@ -9,3 +9,4 @@ export function transitionBooking(id: string, toStatus: BookingStatus, note?: st
 export function createBookingCheckout(id: string) {
   return apiRequest<{ checkoutUrl: string; sessionId: string; checkoutCurrency: "USD"; checkoutAmountMinor: number; bookingAmountBdtMinor: number; exchangeRateBdtPerUsd: number }>(`/bookings/${encodeURIComponent(id)}/checkout`, { method: "POST" })
 }
+export function refreshBookingPayment(id: string) { return apiRequest<{ paymentStatus: "Pending" | "Paid" | "Failed" | "Refunded" }>(`/bookings/${encodeURIComponent(id)}/payment/refresh`, { method: "POST" }) }
