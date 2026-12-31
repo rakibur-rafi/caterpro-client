@@ -54,3 +54,17 @@ export async function apiRequestPublicWithMeta<T>(path: string): Promise<{ data:
   }
   return { data: result.data as T, ...(result.meta ? { meta: result.meta } : {}) }
 }
+
+export async function apiRequestPublic<T>(path: string, body: unknown): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), cache: "no-store" })
+  } catch {
+    throw new ApiError("CaterPro could not reach the server. Check your connection and try again.", 0, "NETWORK_ERROR")
+  }
+  const result = await response.json().catch(() => null) as { data?: T; error?: { code?: string; message?: string } } | null
+  if (!response.ok || !result || !("data" in result)) {
+    throw new ApiError(result?.error?.message ?? "The assistant could not reply. Try again.", response.status, result?.error?.code ?? "REQUEST_FAILED")
+  }
+  return result.data as T
+}
