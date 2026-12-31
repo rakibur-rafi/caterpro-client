@@ -2,6 +2,7 @@ import { notFound } from "next/navigation"
 import type { DashboardRole } from "@/components/dashboard-shell"
 import { CustomerDashboard } from "@/components/customer-dashboard/CustomerDashboard"
 import { AdminDashboard } from "@/components/admin-dashboard/AdminDashboard"
+import { ManagerDashboard } from "@/components/manager-dashboard/ManagerDashboard"
 
 const roleCopy: Record<DashboardRole, { title: string; message: string }> = {
   customer: { title: "Your events, all in one place", message: "Your bookings, payments, and saved details will appear here." },
@@ -13,6 +14,7 @@ export default async function DashboardHome({ params }: { params: Promise<{ work
   const { workspace } = await params
   if (!(workspace in roleCopy)) notFound()
   if (workspace === "customer") return <CustomerDashboard />
+  if (workspace === "manager") return <ManagerDashboard />
   if (workspace === "admin") return <AdminDashboard />
   const content = roleCopy[workspace as DashboardRole]
 
