@@ -39,6 +39,7 @@ function navigationFor(role: DashboardRole): NavItem[] {
     { label: "Packages", href: `${base}/packages`, icon: "packages" },
     { label: "Bookings", href: `${base}/bookings`, icon: "bookings" },
     { label: "Transactions", href: `${base}/transactions`, icon: "transactions" },
+    { label: "Profile", href: `${base}/profile`, icon: "profile" },
   ]
 }
 
@@ -155,7 +156,7 @@ export function DashboardShell({ role, user, children }: { role: DashboardRole; 
           </summary>
           <div className="absolute top-[calc(100%+10px)] right-0 z-40 min-w-52 rounded-xl border border-[#D9E0D8] bg-white p-2 shadow-[0_12px_32px_rgba(6,27,49,0.14)]">
             <p className="truncate px-3 py-2 text-xs text-[#6B7A89]">{user.email}</p>
-            {role !== "admin" && <Link className="block rounded-lg px-3 py-2.5 text-sm text-[#10233A] hover:bg-[#F0F3EE] focus-visible:outline-2 focus-visible:outline-[#2B8A61]" href={`${dashboard}/profile`} onClick={() => accountMenuRef.current?.removeAttribute("open")}>Profile</Link>}
+            <Link className="block rounded-lg px-3 py-2.5 text-sm text-[#10233A] hover:bg-[#F0F3EE] focus-visible:outline-2 focus-visible:outline-[#2B8A61]" href={`${dashboard}/profile`} onClick={() => accountMenuRef.current?.removeAttribute("open")}>Profile</Link>
             <button className="mt-1 w-full rounded-lg px-3 py-2.5 text-left text-sm text-[#10233A] hover:bg-[#F0F3EE] focus-visible:outline-2 focus-visible:outline-[#2B8A61]" onClick={logout} type="button">Log out</button>
           </div>
         </details>

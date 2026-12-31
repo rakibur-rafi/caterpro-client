@@ -16,12 +16,12 @@ const money = (amountMinor: number) => `৳${new Intl.NumberFormat("en-BD", { ma
 const dateLabel = (value: string) => new Intl.DateTimeFormat("en-BD", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(value))
 const badge = (status: PaymentStatus) => status === "Paid" ? "bg-[#DFF3E5] text-[#247A54]" : status === "Failed" ? "bg-[#FCE9E7] text-[#9E3027]" : status === "Refunded" ? "bg-[#E8EDF4] text-[#38516B]" : "bg-[#FFF4D6] text-[#805B00]"
 
-export function AdminTransactions() {
+export function AdminTransactions({ initialStatus = "" }: { initialStatus?: string }) {
   const [data, setData] = useState<AdminTransactionsData | null>(null)
   const [rows, setRows] = useState<AdminTransaction[]>([])
   const [searchInput, setSearchInput] = useState("")
   const [search, setSearch] = useState("")
-  const [status, setStatus] = useState<PaymentStatus | "">("")
+  const [status, setStatus] = useState<PaymentStatus | "">(statuses.includes(initialStatus as PaymentStatus) ? initialStatus as PaymentStatus : "")
   const [page, setPage] = useState(1)
   const [totalItems, setTotalItems] = useState(0)
   const [totalPages, setTotalPages] = useState(1)

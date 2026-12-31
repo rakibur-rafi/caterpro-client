@@ -12,7 +12,7 @@ export function getManagerPackages(page = 1, status?: PackageStatus) {
   return apiRequestWithMeta<CateringPackage[]>(`/manager/packages?${query}`)
 }
 export function getManagerPackage(id: string) { return apiRequest<CateringPackage>(`/manager/packages/${encodeURIComponent(id)}`) }
-export function getAdminPackages(page = 1) { return apiRequestWithMeta<CateringPackage[]>(`/admin/packages?page=${page}&limit=24`) }
+export function getAdminPackages(page = 1, managerId = "") { const params = new URLSearchParams({ page: String(page), limit: "24" }); if (managerId) params.set("managerId", managerId); return apiRequestWithMeta<CateringPackage[]>(`/admin/packages?${params.toString()}`) }
 export function getAdminPackage(id: string) { return apiRequest<CateringPackage>(`/admin/packages/${encodeURIComponent(id)}`) }
 export function getCategories() { return apiRequestPublicWithMeta<Array<{ id: string; name: string }>>("/categories").then((result) => result.data) }
 export function getPublicPackages(params: URLSearchParams) { return apiRequestPublicWithMeta<PublicCateringPackage[]>(`/packages?${params.toString()}`) }

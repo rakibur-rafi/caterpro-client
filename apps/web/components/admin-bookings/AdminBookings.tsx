@@ -16,15 +16,16 @@ const paymentStatuses: PaymentStatus[] = ["Pending", "Paid", "Failed", "Refunded
 const money = (amountMinor: number) => `৳${new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 }).format(amountMinor / 100)}`
 const eventDate = (booking: Booking) => new Intl.DateTimeFormat("en-BD", { dateStyle: "medium", timeZone: booking.event.timeZone }).format(new Date(booking.event.date))
 
-export function AdminBookings() {
+export function AdminBookings({ initialBookingStatus = "", initialManagerId = "" }: { initialBookingStatus?: string; initialManagerId?: string }) {
+  const safeInitialBookingStatus = bookingStatuses.includes(initialBookingStatus as BookingStatus) ? initialBookingStatus as BookingStatus : ""
   const [rows, setRows] = useState<Booking[]>([])
   const [managers, setManagers] = useState<AdminManager[]>([])
   const [customerQuery, setCustomerQuery] = useState("")
-  const [managerId, setManagerId] = useState("")
+  const [managerId, setManagerId] = useState(initialManagerId)
   const [date, setDate] = useState("")
-  const [bookingStatus, setBookingStatus] = useState("")
+  const [bookingStatus, setBookingStatus] = useState(safeInitialBookingStatus)
   const [paymentStatus, setPaymentStatus] = useState("")
-  const [filters, setFilters] = useState({ search: "", managerId: "", eventDate: "", bookingStatus: "" as BookingStatus | "", paymentStatus: "" as PaymentStatus | "" })
+  const [filters, setFilters] = useState({ search: "", managerId: initialManagerId, eventDate: "", bookingStatus: safeInitialBookingStatus as BookingStatus | "", paymentStatus: "" as PaymentStatus | "" })
   const [page, setPage] = useState(1)
   const [totalItems, setTotalItems] = useState(0)
   const [totalPages, setTotalPages] = useState(1)
