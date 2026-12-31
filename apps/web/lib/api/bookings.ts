@@ -25,7 +25,7 @@ export type Booking = {
 export type BookingInput = { packageId: string; event: Omit<BookingEvent, "date"> & { date: string } }
 export type BookingPage = { data: Booking[]; meta?: { page: number; limit: number; totalItems: number; totalPages: number } }
 export type CustomerDashboardData = { totalBookings: number; pendingRequests: number; confirmedBookings: number; completedEvents: number; totalAmountPaidMinor: number; recentBookings: Booking[] }
-export type Payment = { id: string; bookingId: string; provider: "stripe"; checkoutSessionId?: string; amountMinor: number; currency: "USD"; bookingAmountBdtMinor: number; exchangeRateBdtPerUsd: number; status: PaymentStatus; createdAt: string; updatedAt: string; paidAt?: string }
+export type Payment = { id: string; bookingId: string; provider: "stripe"; checkoutSessionId?: string; amountMinor: number; currency: "BDT" | "USD"; bookingAmountBdtMinor: number; exchangeRateBdtPerUsd?: number; status: PaymentStatus; createdAt: string; updatedAt: string; paidAt?: string }
 
 export function getCustomerDashboard() { return apiRequest<CustomerDashboardData>("/dashboard/customer") }
 export function getCustomerBookings(page = 1) { return apiRequestWithMeta<Booking[]>(`/bookings?page=${page}&limit=12`) }
