@@ -12,7 +12,7 @@ import { deletePackage } from "@/lib/actions/packages"
 import { getManagerPackage, getManagerPackages, type CateringPackage, type PackageStatus } from "@/lib/api/packages"
 
 const statusLabel: Record<PackageStatus, string> = { published: "Published", unpublished: "Unpublished" }
-const price = (amount: number) => new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT", maximumFractionDigits: 2 }).format(amount)
+const price = (amount: number) => `৳${new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 }).format(amount)}`
 
 export function ManagerPackages() {
   const [items, setItems] = useState<CateringPackage[]>([])

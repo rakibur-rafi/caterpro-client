@@ -13,7 +13,7 @@ import { getAdminPackage, getAdminPackages, type CateringPackage, type PackageSt
 import { PackageDetails } from "@/components/manager-packages/ManagerPackages"
 
 const statusLabel: Record<PackageStatus, string> = { published: "Published", unpublished: "Unpublished" }
-const price = (amount: number) => new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT", maximumFractionDigits: 2 }).format(amount)
+const price = (amount: number) => `৳${new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 }).format(amount)}`
 
 export function AdminPackages() {
   const [packages, setPackages] = useState<CateringPackage[]>([])

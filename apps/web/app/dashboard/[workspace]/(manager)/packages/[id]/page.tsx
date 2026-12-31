@@ -3,7 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { getManagerPackage } from "@/lib/api/packages"
 
-const price = (amount: number) => new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT", maximumFractionDigits: 2 }).format(amount)
+const price = (amount: number) => `৳${new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 }).format(amount)}`
 
 export default async function ManagerPackageDetailPage({ params }: { params: Promise<{ workspace: string; id: string }> }) {
   const { workspace, id } = await params
